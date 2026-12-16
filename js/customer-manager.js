@@ -88,6 +88,7 @@ export function filterAndSortCustomers(customers = [], options = {}) {
       const haystack = [
         c.id,
         c.name,
+        c.businessName,
         c.mobile,
         c.whatsapp,
         c.email,
@@ -164,6 +165,7 @@ export class CustomerManager {
     const record = {
       id,
       name: String(input.name).trim(),
+      businessName: String(input.businessName || '').trim(),
       mobile: normalizePhone(input.mobile),
       whatsapp: normalizePhone(input.whatsapp || input.mobile),
       email: String(input.email || '').trim(),
@@ -233,6 +235,7 @@ export class CustomerManager {
     const updated = {
       ...merged,
       name: String(merged.name).trim(),
+      businessName: String(merged.businessName || '').trim(),
       mobile: normalizePhone(merged.mobile),
       whatsapp: normalizePhone(merged.whatsapp || merged.mobile),
       email: String(merged.email || '').trim(),

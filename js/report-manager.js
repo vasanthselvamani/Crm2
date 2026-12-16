@@ -24,7 +24,7 @@ export function generateReportData(reportType, { customers = [], activities = []
     case 'total': {
       return {
         title: 'Total Customer Report',
-        headers: ['id', 'name', 'mobile', 'customerType', 'enquirySource', 'enquiryDate', 'status', 'assignedPerson'],
+        headers: ['id', 'name', 'businessName', 'mobile', 'customerType', 'enquirySource', 'enquiryDate', 'status', 'assignedPerson'],
         rows: active,
         summary: `${active.length} active customer(s)`,
       };

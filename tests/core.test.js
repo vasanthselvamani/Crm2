@@ -84,6 +84,7 @@ test('CSV serialization, parsing, formula protection, and import validation', ()
     {
       id: 'CUS0001',
       name: 'Meera, "Lead"',
+      businessName: 'Meera Exports Pvt Ltd',
       mobile: '+919876543210',
       whatsapp: '+919876543210',
       email: 'meera@example.com',
@@ -104,6 +105,7 @@ test('CSV serialization, parsing, formula protection, and import validation', ()
   const parsed = parseCsv(csv);
   assert.equal(parsed.rows.length, 1);
   assert.equal(parsed.rows[0].name, 'Meera, "Lead"');
+  assert.equal(parsed.rows[0].businessName, 'Meera Exports Pvt Ltd');
   assert.equal(parsed.rows[0].address, 'Line 1\nLine 2');
 
   const check = validateCustomerCsvImport(parsed);

@@ -28,6 +28,7 @@ export function renderCustomersView({ paginated, filters, config }) {
         <td>
           <button type="button" class="table-link-btn" data-open-profile="${escapeHTML(c.id)}">${escapeHTML(c.name)}</button>
           <div class="meta-line">
+            ${c.businessName ? `<span>${escapeHTML(c.businessName)}</span><span aria-hidden="true">·</span>` : ''}
             <span>${escapeHTML(c.customerType)}</span>
             <span aria-hidden="true">·</span>
             <span>${escapeHTML(c.enquirySource)}</span>
@@ -75,6 +76,7 @@ export function renderCustomersView({ paginated, filters, config }) {
             <h3 style="margin-top: 2px;">
               <button type="button" class="table-link-btn" data-open-profile="${escapeHTML(c.id)}">${escapeHTML(c.name)}</button>
             </h3>
+            ${c.businessName ? `<div class="feed-desc">${escapeHTML(c.businessName)}</div>` : ''}
           </div>
           <span class="status-label status-${getStatusCssToken(c.status)}">${escapeHTML(c.status)}</span>
         </div>
@@ -178,7 +180,7 @@ export function renderCustomersView({ paginated, filters, config }) {
           <div class="search-input-wrap">
             ${ICONS.search}
             <label for="customer-search-input" class="sr-only">Search customers</label>
-            <input id="customer-search-input" type="search" class="form-input" placeholder="Search name, ID, mobile, email, remarks..." value="${escapeHTML(filters.search)}" />
+            <input id="customer-search-input" type="search" class="form-input" placeholder="Search name, business, ID, mobile, email..." value="${escapeHTML(filters.search)}" />
           </div>
 
           <label for="customer-status-filter" class="sr-only">Filter by status</label>

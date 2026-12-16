@@ -72,6 +72,7 @@ export function renderCustomerProfileView({ customer, activities, timelineFilter
           ${customer.archived ? `<span aria-hidden="true">·</span><span class="status-label status-warning">Archived</span>` : ''}
         </div>
         <h2 style="font-size: 22px; margin-top: 4px;">${escapeHTML(customer.name)}</h2>
+        ${customer.businessName ? `<p class="section-subtitle" style="margin-top: 2px;">${escapeHTML(customer.businessName)}</p>` : ''}
         <div style="margin-top: 8px;">
           <span class="status-label status-${getStatusCssToken(customer.status)}">${escapeHTML(customer.status)}</span>
         </div>
@@ -112,6 +113,10 @@ export function renderCustomerProfileView({ customer, activities, timelineFilter
           <h3 class="section-title">Customer Information</h3>
         </div>
         <div class="detail-list">
+          <div class="detail-item">
+            <span class="detail-label">Business Name</span>
+            <span class="detail-value">${escapeHTML(customer.businessName || '—')}</span>
+          </div>
           <div class="detail-item">
             <span class="detail-label">Mobile Number</span>
             <span class="detail-value mono">${escapeHTML(customer.mobile)}</span>

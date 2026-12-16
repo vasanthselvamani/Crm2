@@ -6,6 +6,7 @@ import { sanitizeCsvCell, validateEmail, validatePhone } from './utility.js';
 export const CUSTOMER_CSV_HEADERS = [
   'id',
   'name',
+  'businessName',
   'mobile',
   'whatsapp',
   'email',
@@ -184,6 +185,7 @@ export function validateCustomerCsvImport(parsed) {
     records.push({
       id: row.id || '',
       name: row.name,
+      businessName: row.businessName || '',
       mobile: row.mobile,
       whatsapp: row.whatsapp || row.mobile,
       email: row.email || '',

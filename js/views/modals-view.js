@@ -39,6 +39,11 @@ export function renderCustomerFormModal({ customer = null, config, duplicateMatc
             </div>
 
             <div class="form-field">
+              <label for="cust-business-name" class="form-label">Business Name</label>
+              <input id="cust-business-name" name="businessName" type="text" class="form-input" value="${val('businessName')}" placeholder="Company or organization name" />
+            </div>
+
+            <div class="form-field">
               <label for="cust-mobile" class="form-label">Mobile Number <span class="required-star">*</span></label>
               <input id="cust-mobile" name="mobile" type="tel" class="form-input mono" value="${val('mobile')}" placeholder="+919876543210" required />
               <span class="form-error" id="err-mobile"></span>
@@ -92,7 +97,7 @@ export function renderCustomerFormModal({ customer = null, config, duplicateMatc
               <input id="cust-followup" name="nextFollowupDate" type="date" class="form-input mono" value="${val('nextFollowupDate')}" />
             </div>
 
-            <div class="form-field full-width">
+            <div class="form-field">
               <label for="cust-address" class="form-label">Address</label>
               <input id="cust-address" name="address" type="text" class="form-input" value="${val('address')}" />
             </div>
