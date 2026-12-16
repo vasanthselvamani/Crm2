@@ -1,0 +1,38 @@
+[
+  {
+    "id": "TPL001",
+    "name": "Greeting Message",
+    "category": "Greeting",
+    "body": "Hello {Name}, thank you for connecting with {BusinessName}. We are happy to assist you today. Please let us know a convenient time to speak."
+  },
+  {
+    "id": "TPL002",
+    "name": "New Enquiry Response",
+    "category": "Enquiry",
+    "body": "Hi {Name}, we received your enquiry on {Date} at {BusinessName}. Could we share more details or schedule a quick call on {Mobile}?"
+  },
+  {
+    "id": "TPL003",
+    "name": "Follow-Up Check-In",
+    "category": "Follow-up",
+    "body": "Hello {Name}, this is a quick follow-up from {BusinessName} regarding our recent conversation. Let us know if you have any questions or would like to proceed."
+  },
+  {
+    "id": "TPL004",
+    "name": "Appointment Confirmation",
+    "category": "Appointment",
+    "body": "Hi {Name}, your appointment with {BusinessName} is confirmed for {AppointmentDate}. Please reply if you need to reschedule."
+  },
+  {
+    "id": "TPL005",
+    "name": "Appointment Reminder",
+    "category": "Reminder",
+    "body": "Reminder: Hello {Name}, you have an upcoming appointment with {BusinessName} on {AppointmentDate}. We look forward to speaking with you."
+  },
+  {
+    "id": "TPL006",
+    "name": "Thank-You Note",
+    "category": "Thank You",
+    "body": "Thank you, {Name}, for choosing {BusinessName}! We appreciate your trust in us and remain available on this number whenever you need support."
+  }
+]

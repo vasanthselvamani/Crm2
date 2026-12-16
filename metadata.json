@@ -1,0 +1,6 @@
+{
+  "name": "ClientPulse CRM — Customer Tracking System",
+  "description": "Offline-first Customer Tracking Management System built with HTML5, CSS3, Vanilla ES6+ JavaScript, IndexedDB, CSV portability, and Service Worker support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

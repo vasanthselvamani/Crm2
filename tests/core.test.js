@@ -1,0 +1,185 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  formatTelUri,
+  generateNextCustomerId,
+  normalizePhone,
+  phoneCompareKey,
+  sanitizeCsvCell,
+  validatePhone,
+} from '../js/utility.js';
+import {
+  CUSTOMER_CSV_HEADERS,
+  parseCsv,
+  serializeToCsv,
+  validateCustomerCsvImport,
+} from '../js/csv-manager.js';
+import {
+  filterAndSortCustomers,
+  findDuplicateMobile,
+  paginateItems,
+  validateCustomerInput,
+} from '../js/customer-manager.js';
+import { buildCallAction } from '../js/calling-manager.js';
+import {
+  buildWhatsAppUrl,
+  interpolateMessageTemplate,
+} from '../js/whatsapp-manager.js';
+import { mapFeedbackToCustomerStatus } from '../js/feedback-manager.js';
+import {
+  buildFollowupBuckets,
+  categorizeFollowup,
+} from '../js/followup-manager.js';
+import {
+  categorizeAppointment,
+  generateCalendarMatrix,
+} from '../js/appointment-manager.js';
+import { computeDashboardMetrics } from '../js/dashboard-manager.js';
+import { generateReportData, REPORT_TYPES } from '../js/report-manager.js';
+
+test('Customer ID generation creates zero-padded sequential IDs', () => {
+  assert.equal(generateNextCustomerId([]), 'CUS0001');
+  assert.equal(
+    generateNextCustomerId([{ id: 'CUS0001' }, { id: 'CUS0009' }]),
+    'CUS0010'
+  );
+});
+
+test('Phone validation, normalization, tel URI, and duplicate detection work accurately', () => {
+  assert.equal(validatePhone('+91 98765 43210'), true);
+  assert.equal(validatePhone('12345'), false);
+  assert.equal(normalizePhone('+91 98765-43210'), '+919876543210');
+  assert.equal(phoneCompareKey('9876543210'), phoneCompareKey('+91 98765 43210'));
+  assert.equal(formatTelUri('9876543210', '+91'), 'tel:+919876543210');
+
+  const call = buildCallAction('9876543210', '+91');
+  assert.equal(call.valid, true);
+  assert.equal(call.uri, 'tel:+919876543210');
+
+  const existing = [{ id: 'CUS0001', name: 'Asha', mobile: '+919876543210' }];
+  const dup = findDuplicateMobile(existing, '9876543210');
+  assert.equal(dup?.id, 'CUS0001');
+  assert.equal(findDuplicateMobile(existing, '9876543210', 'CUS0001'), null);
+});
+
+test('Customer input validation enforces required fields and email format', () => {
+  const invalid = validateCustomerInput({ name: '', mobile: '123', email: 'bad' });
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.errors.name);
+  assert.ok(invalid.errors.mobile);
+  assert.ok(invalid.errors.email);
+
+  const valid = validateCustomerInput({
+    name: 'Rohan Mehta',
+    mobile: '+919876543210',
+    email: 'rohan@example.com',
+  });
+  assert.equal(valid.valid, true);
+});
+
+test('CSV serialization, parsing, formula protection, and import validation', () => {
+  assert.equal(sanitizeCsvCell('=CMD()'), "'=CMD()");
+  const rows = [
+    {
+      id: 'CUS0001',
+      name: 'Meera, "Lead"',
+      mobile: '+919876543210',
+      whatsapp: '+919876543210',
+      email: 'meera@example.com',
+      address: 'Line 1\nLine 2',
+      customerType: 'Individual',
+      enquirySource: 'Website',
+      enquiryDate: '2026-12-16',
+      status: 'New',
+      assignedPerson: 'Priya',
+      nextFollowupDate: '2026-12-18',
+      remarks: 'Asked for quote',
+      archived: false,
+      createdAt: '2026-12-16T08:00:00Z',
+      updatedAt: '2026-12-16T08:00:00Z',
+    },
+  ];
+  const csv = serializeToCsv(CUSTOMER_CSV_HEADERS, rows);
+  const parsed = parseCsv(csv);
+  assert.equal(parsed.rows.length, 1);
+  assert.equal(parsed.rows[0].name, 'Meera, "Lead"');
+  assert.equal(parsed.rows[0].address, 'Line 1\nLine 2');
+
+  const check = validateCustomerCsvImport(parsed);
+  assert.equal(check.valid, true);
+  assert.equal(check.records.length, 1);
+});
+
+test('WhatsApp template interpolation and Click-to-Chat URL encoding', () => {
+  const body =
+    'Hi {Name}, welcome to {BusinessName} on {Date}. Appt: {AppointmentDate}. Reach: {Mobile}.';
+  const rendered = interpolateMessageTemplate(
+    body,
+    { name: 'Karan', mobile: '+919811122233' },
+    { businessName: 'Northstar Advisory', date: '2026-12-16', appointmentDate: '2026-12-18' }
+  );
+  assert.ok(rendered.includes('Hi Karan'));
+  assert.ok(rendered.includes('Northstar Advisory'));
+  assert.ok(rendered.includes('+919811122233'));
+
+  const wa = buildWhatsAppUrl('9811122233', rendered, '91');
+  assert.equal(wa.valid, true);
+  assert.ok(wa.url.startsWith('https://wa.me/919811122233?text='));
+});
+
+test('Feedback status mapping, follow-up buckets, and appointment calendar matrix', () => {
+  assert.equal(mapFeedbackToCustomerStatus('Interested', 'New'), 'Interested');
+  assert.equal(mapFeedbackToCustomerStatus('Converted', 'Interested'), 'Converted');
+  assert.equal(mapFeedbackToCustomerStatus('Rejected', 'Pending'), 'Rejected');
+
+  assert.equal(categorizeFollowup({ dueDate: '2026-12-15', status: 'Pending' }, '2026-12-16'), 'overdue');
+  assert.equal(categorizeFollowup({ dueDate: '2026-12-16', status: 'Pending' }, '2026-12-16'), 'today');
+  assert.equal(categorizeFollowup({ dueDate: '2026-12-20', status: 'Pending' }, '2026-12-16'), 'upcoming');
+  assert.equal(categorizeFollowup({ dueDate: '2026-12-15', status: 'Completed' }, '2026-12-16'), 'completed');
+
+  assert.equal(categorizeAppointment({ date: '2026-12-16', status: 'Scheduled' }, '2026-12-16'), 'today');
+  assert.equal(categorizeAppointment({ date: '2026-12-17', status: 'Scheduled' }, '2026-12-16'), 'tomorrow');
+
+  const matrix = generateCalendarMatrix(2026, 11); // December 2026
+  const inMonthDays = matrix.filter((c) => c.inMonth);
+  assert.equal(inMonthDays.length, 31);
+});
+
+test('Dashboard metrics, filtering/pagination, and all 9 report types', () => {
+  const customers = [
+    { id: 'CUS0001', name: 'Asha', mobile: '+919800000001', status: 'New', enquirySource: 'Website', customerType: 'Individual', enquiryDate: '2026-12-16', archived: false },
+    { id: 'CUS0002', name: 'Vikram', mobile: '+919800000002', status: 'Converted', enquirySource: 'Referral', customerType: 'Enterprise', enquiryDate: '2026-12-16', archived: false },
+    { id: 'CUS0003', name: 'Old', mobile: '+919800000003', status: 'Rejected', enquirySource: 'Website', customerType: 'Individual', enquiryDate: '2026-11-01', archived: true },
+  ];
+  const followups = [
+    { id: 'F1', customerId: 'CUS0001', dueDate: '2026-12-15', dueTime: '10:00', action: 'Call', status: 'Pending' },
+    { id: 'F2', customerId: 'CUS0002', dueDate: '2026-12-16', dueTime: '11:00', action: 'Demo', status: 'Pending' },
+  ];
+  const appointments = [
+    { id: 'A1', customerId: 'CUS0001', date: '2026-12-16', time: '14:00', purpose: 'Consult', status: 'Scheduled' },
+  ];
+
+  const metrics = computeDashboardMetrics({ customers, activities: [], appointments, followups, referenceDate: '2026-12-16' });
+  assert.equal(metrics.counts.totalCustomers, 2);
+  assert.equal(metrics.counts.newCustomers, 1);
+  assert.equal(metrics.counts.convertedCustomers, 1);
+  assert.equal(metrics.counts.overdueFollowups, 1);
+  assert.equal(metrics.counts.todayFollowups, 1);
+  assert.equal(metrics.counts.todayAppointments, 1);
+
+  const filtered = filterAndSortCustomers(customers, { search: 'asha', showArchived: false });
+  assert.equal(filtered.length, 1);
+  const page = paginateItems(filtered, 1, 10);
+  assert.equal(page.totalPages, 1);
+
+  const buckets = buildFollowupBuckets(followups, customers, [], '2026-12-16');
+  assert.equal(buckets.overdue.length, 1);
+
+  for (const r of REPORT_TYPES) {
+    const data = generateReportData(r.id, { customers, activities: [], appointments, followups }, '2026-12-16');
+    assert.ok(data.title);
+    assert.ok(Array.isArray(data.headers));
+    assert.ok(Array.isArray(data.rows));
+  }
+});

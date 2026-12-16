@@ -1,0 +1,54 @@
+{
+  "appName": "ClientPulse CRM",
+  "businessName": "Northstar Advisory",
+  "defaultCountryCode": "+91",
+  "schemaVersion": 1,
+  "customerIdPrefix": "CUS",
+  "customerIdPad": 4,
+  "pageSize": 10,
+  "dateFormat": "YYYY-MM-DD",
+  "theme": "light",
+  "customerTypes": [
+    "Individual",
+    "Small Business",
+    "Enterprise",
+    "Partner",
+    "Referral"
+  ],
+  "enquirySources": [
+    "Website",
+    "WhatsApp",
+    "Phone Call",
+    "Walk-in",
+    "Referral",
+    "Social Media",
+    "Exhibition"
+  ],
+  "customerStatuses": [
+    "New",
+    "Interested",
+    "Pending",
+    "Converted",
+    "Rejected"
+  ],
+  "feedbackOutcomes": [
+    "Interested",
+    "Not Interested",
+    "No Answer",
+    "Call Later",
+    "Meeting Required",
+    "Converted",
+    "Rejected"
+  ],
+  "appointmentStatuses": [
+    "Scheduled",
+    "Completed",
+    "Cancelled",
+    "Rescheduled"
+  ],
+  "followupStatuses": [
+    "Pending",
+    "Completed",
+    "Cancelled"
+  ]
+}
