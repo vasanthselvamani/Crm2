@@ -56,8 +56,11 @@ export function buildFollowupBuckets(followups = [], customers = [], activities 
     today: enriched.filter((f) => f.bucket === 'today'),
     overdue: enriched.filter((f) => f.bucket === 'overdue'),
     upcoming: enriched.filter((f) => f.bucket === 'upcoming'),
-    completed: enriched.filter((f) => f.bucket === 'completed'),
-    pending: enriched.filter((f) => f.status === 'Pending'),
+    scheduled: enriched.filter((f) => f.status === 'Scheduled' || f.status === 'Pending' || !f.status),
+    completed: enriched.filter((f) => f.status === 'Completed'),
+    cancelled: enriched.filter((f) => f.status === 'Cancelled'),
+    rescheduled: enriched.filter((f) => f.status === 'Rescheduled'),
+    pending: enriched.filter((f) => f.status === 'Pending' || f.status === 'Scheduled'),
   };
 }
 
@@ -66,7 +69,7 @@ export class FollowupManager {
     return db.getAll(STORES.FOLLOWUPS);
   }
 
-  async createFollowup({ customerId, dueDate, dueTime = '10:00', action = 'Follow-up Call', notes = '' }) {
+  async createFollowup({ customerId, dueDate, dueTime = '10:00', action = 'Follow-up Call', notes = '', status = 'Scheduled' }) {
     if (!customerId) throw new Error('Select a customer.');
     if (!dueDate) throw new Error('Select a due date.');
 
@@ -77,7 +80,7 @@ export class FollowupManager {
       dueTime,
       action,
       notes,
-      status: 'Pending',
+      status: status || 'Scheduled',
       lastFeedback: '',
       completedAt: '',
       createdAt: new Date().toISOString(),
@@ -98,7 +101,7 @@ export class FollowupManager {
       type: ACTIVITY_TYPES.FOLLOWUP,
       title: `Follow-up scheduled for ${dueDate}`,
       description: `${action}${notes ? ` — ${notes}` : ''}`,
-      outcome: 'Pending',
+      outcome: record.status,
     });
 
     return record;
@@ -123,6 +126,30 @@ export class FollowupManager {
       title: `Follow-up completed (${current.action})`,
       description: completionNotes || current.notes || 'Marked complete.',
       outcome: 'Completed',
+      timestamp: now,
+    });
+
+    return updated;
+  }
+
+  async updateStatus(followupId, status) {
+    const current = await db.getById(STORES.FOLLOWUPS, followupId);
+    if (!current) throw new Error('Follow-up not found.');
+
+    const now = new Date().toISOString();
+    const updated = {
+      ...current,
+      status,
+      completedAt: status === 'Completed' ? now : current.completedAt,
+    };
+    await db.put(STORES.FOLLOWUPS, updated);
+
+    await activityManager.logActivity({
+      customerId: current.customerId,
+      type: ACTIVITY_TYPES.FOLLOWUP,
+      title: `Follow-up ${status.toLowerCase()} (${current.action})`,
+      description: current.notes || `Marked ${status.toLowerCase()}.`,
+      outcome: status,
       timestamp: now,
     });
 

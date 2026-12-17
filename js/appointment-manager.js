@@ -38,6 +38,10 @@ export function buildAppointmentBuckets(appointments = [], customers = [], refer
     tomorrow: enriched.filter((a) => a.bucket === 'tomorrow' && a.status !== 'Cancelled' && a.status !== 'Completed'),
     upcoming: enriched.filter((a) => (a.bucket === 'upcoming' || a.bucket === 'tomorrow') && a.status !== 'Cancelled' && a.status !== 'Completed'),
     past: enriched.filter((a) => a.bucket === 'past'),
+    scheduled: enriched.filter((a) => (a.status || 'Scheduled') === 'Scheduled'),
+    completed: enriched.filter((a) => a.status === 'Completed'),
+    cancelled: enriched.filter((a) => a.status === 'Cancelled'),
+    rescheduled: enriched.filter((a) => a.status === 'Rescheduled'),
   };
 }
 

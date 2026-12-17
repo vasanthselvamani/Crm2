@@ -100,7 +100,7 @@ export class FeedbackManager {
         dueTime: nextFollowupTime || '10:00',
         action: nextAction || 'Follow-up Call',
         notes: cleanRemarks,
-        status: 'Pending',
+        status: 'Scheduled',
         lastFeedback: outcome,
         completedAt: '',
         createdAt: new Date().toISOString(),
@@ -112,7 +112,7 @@ export class FeedbackManager {
         type: ACTIVITY_TYPES.FOLLOWUP,
         title: `Follow-up scheduled for ${nextFollowupDate}`,
         description: `${followup.action}${followup.dueTime ? ` at ${followup.dueTime}` : ''}`,
-        outcome: 'Pending',
+        outcome: 'Scheduled',
       });
     }
 

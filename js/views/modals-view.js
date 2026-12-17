@@ -59,12 +59,6 @@ export function renderCustomerFormModal({ customer = null, config, duplicateMatc
             </div>
 
             <div class="form-field">
-              <label for="cust-email" class="form-label">Email</label>
-              <input id="cust-email" name="email" type="email" class="form-input" value="${val('email')}" placeholder="name@example.com" />
-              <span class="form-error" id="err-email"></span>
-            </div>
-
-            <div class="form-field">
               <label for="cust-type" class="form-label">Customer Type</label>
               <select id="cust-type" name="customerType" class="form-select">
                 ${selectOpts(config.customerTypes?.length ? config.customerTypes : ['Business', 'Salary'], ['Business', 'Salary'].includes(customer?.customerType) ? customer.customerType : 'Business')}

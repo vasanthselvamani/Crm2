@@ -20,7 +20,7 @@ export const DEFAULT_CONFIG = {
   customerStatuses: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Meeting Required', 'Converted'],
   feedbackOutcomes: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Meeting Required', 'Converted'],
   appointmentStatuses: ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled'],
-  followupStatuses: ['Pending', 'Completed', 'Cancelled'],
+  followupStatuses: ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled'],
 };
 
 export class JsonManager {
@@ -42,6 +42,7 @@ export class JsonManager {
       enquirySources: ['Branch', 'Own Source'],
       customerStatuses: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Meeting Required', 'Converted'],
       feedbackOutcomes: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Meeting Required', 'Converted'],
+      followupStatuses: ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled'],
     };
     return merged;
   }

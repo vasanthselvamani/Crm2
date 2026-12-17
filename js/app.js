@@ -74,8 +74,8 @@ class CustomerTrackingApp {
         page: 1,
       },
       profileTimelineFilter: 'all',
-      followupTab: 'today',
-      appointmentTab: 'today',
+      followupTab: 'scheduled',
+      appointmentTab: 'scheduled',
       calendarYear: now.getFullYear(),
       calendarMonth: now.getMonth(),
       selectedCalendarDate: null,
@@ -442,9 +442,13 @@ class CustomerTrackingApp {
           this.state.customerFilters.showArchived = false;
           this.state.customerFilters.page = 1;
         } else if (nav === 'followups') {
-          this.state.followupTab = filter || 'today';
+          this.state.followupTab = ['scheduled', 'completed', 'cancelled', 'rescheduled'].includes(filter)
+            ? filter
+            : 'scheduled';
         } else if (nav === 'appointments') {
-          this.state.appointmentTab = filter || 'today';
+          this.state.appointmentTab = ['scheduled', 'completed', 'cancelled', 'rescheduled'].includes(filter)
+            ? filter
+            : 'scheduled';
           this.state.selectedCalendarDate = null;
         }
         this.router.navigate(nav);
@@ -603,6 +607,15 @@ class CustomerTrackingApp {
         await this.loadAllData();
         this.renderCurrentView();
         notificationManager.showToast('Follow-up marked completed.', 'success');
+        return;
+      }
+
+      const cancelFupBtn = e.target.closest('[data-cancel-followup]');
+      if (cancelFupBtn) {
+        await followupManager.updateStatus(cancelFupBtn.dataset.cancelFollowup, 'Cancelled');
+        await this.loadAllData();
+        this.renderCurrentView();
+        notificationManager.showToast('Follow-up cancelled.', 'info');
         return;
       }
 

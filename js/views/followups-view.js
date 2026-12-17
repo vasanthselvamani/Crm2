@@ -4,29 +4,31 @@
 import { escapeHTML, formatDisplayDate, getStatusCssToken } from '../utility.js';
 import { ICONS } from '../ui-icons.js';
 
-export function renderFollowupsView({ buckets, activeTab = 'today' }) {
+export function renderFollowupsView({ buckets, activeTab = 'scheduled' }) {
   const tabs = [
-    { key: 'today', label: "Today's", count: buckets.today.length },
-    { key: 'overdue', label: 'Overdue', count: buckets.overdue.length },
-    { key: 'upcoming', label: 'Upcoming', count: buckets.upcoming.length },
-    { key: 'pending', label: 'Pending', count: buckets.pending.length },
-    { key: 'completed', label: 'Completed', count: buckets.completed.length },
+    { key: 'scheduled', label: 'Scheduled', count: (buckets.scheduled || []).length },
+    { key: 'completed', label: 'Completed', count: (buckets.completed || []).length },
+    { key: 'cancelled', label: 'Cancelled', count: (buckets.cancelled || []).length },
+    { key: 'rescheduled', label: 'Rescheduled', count: (buckets.rescheduled || []).length },
   ];
 
-  const list = buckets[activeTab] || [];
+  const currentTab = tabs.some((t) => t.key === activeTab) ? activeTab : 'scheduled';
+  const list = buckets[currentTab] || [];
 
   const tabsHtml = tabs
     .map(
       (t) => `
-      <button type="button" class="segmented-btn ${activeTab === t.key ? 'active' : ''}" data-followup-tab="${t.key}">
+      <button type="button" class="segmented-btn ${currentTab === t.key ? 'active' : ''}" data-followup-tab="${t.key}">
         ${escapeHTML(t.label)} <span class="mono">(${t.count})</span>
       </button>`
     )
     .join('');
 
   const tableRows = list
-    .map(
-      (f) => `
+    .map((f) => {
+      const displayStatus = f.status === 'Pending' || !f.status ? 'Scheduled' : f.status;
+      const isOpen = displayStatus === 'Scheduled' || displayStatus === 'Rescheduled';
+      return `
       <tr>
         <td>
           <button type="button" class="table-link-btn" data-open-profile="${escapeHTML(f.customerId)}">${escapeHTML(f.customerName)}</button>
@@ -42,8 +44,8 @@ export function renderFollowupsView({ buckets, activeTab = 'today' }) {
         </td>
         <td class="mono">${escapeHTML(formatDisplayDate(f.dueDate))} ${escapeHTML(f.dueTime || '')}</td>
         <td>
-          <span class="status-label status-${getStatusCssToken(f.bucket === 'overdue' ? 'overdue' : f.status)}">
-            ${f.bucket === 'overdue' && f.status === 'Pending' ? 'Overdue' : escapeHTML(f.status)}
+          <span class="status-label status-${getStatusCssToken(displayStatus)}">
+            ${escapeHTML(displayStatus)}
           </span>
         </td>
         <td>
@@ -57,22 +59,25 @@ export function renderFollowupsView({ buckets, activeTab = 'today' }) {
               <span>WhatsApp</span>
             </button>
             ${
-              f.status !== 'Completed'
+              isOpen
                 ? `<button type="button" class="btn btn-sm btn-primary" data-complete-followup="${escapeHTML(f.id)}">
                     ${ICONS.check}
                     <span>Complete</span>
-                  </button>`
+                  </button>
+                  <button type="button" class="btn btn-sm btn-danger" data-cancel-followup="${escapeHTML(f.id)}">Cancel</button>`
                 : ''
             }
           </div>
         </td>
-      </tr>`
-    )
+      </tr>`;
+    })
     .join('');
 
   const mobileCards = list
-    .map(
-      (f) => `
+    .map((f) => {
+      const displayStatus = f.status === 'Pending' || !f.status ? 'Scheduled' : f.status;
+      const isOpen = displayStatus === 'Scheduled' || displayStatus === 'Rescheduled';
+      return `
       <article class="customer-mobile-card">
         <div class="customer-card-top">
           <div>
@@ -83,8 +88,8 @@ export function renderFollowupsView({ buckets, activeTab = 'today' }) {
               <span>Due ${escapeHTML(formatDisplayDate(f.dueDate))}</span>
             </div>
           </div>
-          <span class="status-label status-${getStatusCssToken(f.bucket === 'overdue' ? 'overdue' : f.status)}">
-            ${f.bucket === 'overdue' && f.status === 'Pending' ? 'Overdue' : escapeHTML(f.status)}
+          <span class="status-label status-${getStatusCssToken(displayStatus)}">
+            ${escapeHTML(displayStatus)}
           </span>
         </div>
         <p class="feed-desc">Last feedback: ${escapeHTML(f.lastFeedback)} · ${escapeHTML(f.previousInteraction)}</p>
@@ -92,13 +97,14 @@ export function renderFollowupsView({ buckets, activeTab = 'today' }) {
           <button type="button" class="btn btn-sm" data-call-customer="${escapeHTML(f.customerId)}">${ICONS.phone}<span>Call</span></button>
           <button type="button" class="btn btn-sm" data-whatsapp-customer="${escapeHTML(f.customerId)}">${ICONS.whatsapp}<span>WhatsApp</span></button>
           ${
-            f.status !== 'Completed'
-              ? `<button type="button" class="btn btn-sm btn-primary" data-complete-followup="${escapeHTML(f.id)}">${ICONS.check}<span>Complete</span></button>`
+            isOpen
+              ? `<button type="button" class="btn btn-sm btn-primary" data-complete-followup="${escapeHTML(f.id)}">${ICONS.check}<span>Complete</span></button>
+                 <button type="button" class="btn btn-sm btn-danger" data-cancel-followup="${escapeHTML(f.id)}">Cancel</button>`
               : ''
           }
         </div>
-      </article>`
-    )
+      </article>`;
+    })
     .join('');
 
   const body =
@@ -120,7 +126,7 @@ export function renderFollowupsView({ buckets, activeTab = 'today' }) {
       </div>
       <div class="mobile-cards-list">${mobileCards}</div>`
       : `<div class="empty-state">
-          <h3>No ${escapeHTML(activeTab)} follow-ups</h3>
+          <h3>No ${escapeHTML(currentTab)} follow-ups</h3>
           <p>Schedule a follow-up for any customer or log call feedback with a next follow-up date.</p>
           <button type="button" class="btn btn-primary" id="open-schedule-followup-btn">Schedule Follow-up</button>
         </div>`;
@@ -130,7 +136,7 @@ export function renderFollowupsView({ buckets, activeTab = 'today' }) {
       <div class="section-header">
         <div>
           <h2 class="section-title">Follow-up Queue</h2>
-          <p class="section-subtitle">Prioritize overdue, today's, and upcoming customer callbacks</p>
+          <p class="section-subtitle">Track scheduled, completed, cancelled, and rescheduled customer follow-ups</p>
         </div>
         <button type="button" class="btn btn-sm btn-primary" id="open-schedule-followup-btn">
           ${ICONS.plus}

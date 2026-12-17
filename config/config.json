@@ -39,8 +39,9 @@
     "Rescheduled"
   ],
   "followupStatuses": [
-    "Pending",
+    "Scheduled",
     "Completed",
-    "Cancelled"
+    "Cancelled",
+    "Rescheduled"
   ]
 }

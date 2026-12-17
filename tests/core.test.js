@@ -32,6 +32,7 @@ import {
   categorizeFollowup,
 } from '../js/followup-manager.js';
 import {
+  buildAppointmentBuckets,
   categorizeAppointment,
   generateCalendarMatrix,
 } from '../js/appointment-manager.js';
@@ -209,8 +210,62 @@ test('Dashboard metrics, filtering/pagination, and all 9 report types', () => {
   const page = paginateItems(filtered, 1, 10);
   assert.equal(page.totalPages, 1);
 
-  const buckets = buildFollowupBuckets(followups, customers, [], '2026-12-16');
+  assert.deepEqual(DEFAULT_CONFIG.followupStatuses, [
+    'Scheduled',
+    'Completed',
+    'Cancelled',
+    'Rescheduled',
+  ]);
+
+  const buckets = buildFollowupBuckets(
+    [
+      ...followups,
+      { id: 'F3', customerId: 'CUS0001', dueDate: '2026-12-17', dueTime: '09:00', action: 'Meet', status: 'Completed' },
+      { id: 'F4', customerId: 'CUS0002', dueDate: '2026-12-18', dueTime: '12:00', action: 'Call', status: 'Cancelled' },
+      { id: 'F5', customerId: 'CUS0002', dueDate: '2026-12-19', dueTime: '15:00', action: 'Call', status: 'Rescheduled' },
+    ],
+    customers,
+    [],
+    '2026-12-16'
+  );
   assert.equal(buckets.overdue.length, 1);
+  assert.equal(buckets.scheduled.length, 2);
+  assert.equal(buckets.completed.length, 1);
+  assert.equal(buckets.cancelled.length, 1);
+  assert.equal(buckets.rescheduled.length, 1);
+
+  const aptBuckets = buildAppointmentBuckets(
+    [
+      ...appointments,
+      { id: 'A2', customerId: 'CUS0002', date: '2026-12-17', time: '10:00', purpose: 'Follow-up', status: 'Completed' },
+      { id: 'A3', customerId: 'CUS0002', date: '2026-12-18', time: '11:00', purpose: 'Demo', status: 'Cancelled' },
+      { id: 'A4', customerId: 'CUS0002', date: '2026-12-19', time: '15:00', purpose: 'Review', status: 'Rescheduled' },
+    ],
+    customers,
+    '2026-12-16'
+  );
+  assert.equal(aptBuckets.scheduled.length, 1);
+  assert.equal(aptBuckets.completed.length, 1);
+  assert.equal(aptBuckets.cancelled.length, 1);
+  assert.equal(aptBuckets.rescheduled.length, 1);
+
+  const totalReport = generateReportData(
+    'total',
+    {
+      customers: [{ ...customers[0], remarks: 'Initial remark' }, customers[1]],
+      activities: [
+        { customerId: 'CUS0002', type: 'feedback', outcome: 'Call Back', description: 'Call at 5 PM', timestamp: '2026-12-16T10:00:00Z' },
+      ],
+      appointments,
+      followups,
+    },
+    '2026-12-16'
+  );
+  assert.equal(totalReport.headers[6], 'feedback');
+  assert.equal(totalReport.headers.includes('enquiryDate'), false);
+  assert.equal(totalReport.headers.includes('assignedPerson'), false);
+  assert.equal(totalReport.rows[0].feedback, 'Initial remark');
+  assert.equal(totalReport.rows[1].feedback, 'Call Back: Call at 5 PM');
 
   for (const r of REPORT_TYPES) {
     const data = generateReportData(r.id, { customers, activities: [], appointments, followups }, '2026-12-16');

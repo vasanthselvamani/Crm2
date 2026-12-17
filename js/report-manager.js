@@ -22,10 +22,29 @@ export function generateReportData(reportType, { customers = [], activities = []
 
   switch (reportType) {
     case 'total': {
+      const latestFeedbackByCustomer = new Map();
+      const sortedActivities = [...activities].sort(
+        (a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
+      );
+      for (const act of sortedActivities) {
+        if (act.type === 'feedback' && !latestFeedbackByCustomer.has(act.customerId)) {
+          latestFeedbackByCustomer.set(act.customerId, act);
+        }
+      }
+      const rows = active.map((c) => {
+        const fb = latestFeedbackByCustomer.get(c.id);
+        const feedback = fb
+          ? `${fb.outcome || fb.title || ''}${fb.description ? `${fb.outcome ? ': ' : ''}${fb.description}` : ''}`
+          : (c.remarks || '');
+        return {
+          ...c,
+          feedback,
+        };
+      });
       return {
         title: 'Total Customer Report',
-        headers: ['id', 'name', 'businessName', 'mobile', 'customerType', 'enquirySource', 'enquiryDate', 'status', 'assignedPerson'],
-        rows: active,
+        headers: ['id', 'name', 'businessName', 'mobile', 'customerType', 'enquirySource', 'feedback', 'status'],
+        rows,
         summary: `${active.length} active customer(s)`,
       };
     }

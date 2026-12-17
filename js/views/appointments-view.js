@@ -7,7 +7,7 @@ import { ICONS } from '../ui-icons.js';
 
 export function renderAppointmentsView({
   buckets,
-  activeTab = 'today',
+  activeTab = 'scheduled',
   calendarYear,
   calendarMonth,
   selectedDate = null,
@@ -42,19 +42,21 @@ export function renderAppointmentsView({
     .join('');
 
   const tabs = [
-    { key: 'today', label: "Today's", count: buckets.today.length },
-    { key: 'tomorrow', label: 'Tomorrow', count: buckets.tomorrow.length },
-    { key: 'upcoming', label: 'Upcoming', count: buckets.upcoming.length },
-    { key: 'past', label: 'Past', count: buckets.past.length },
+    { key: 'scheduled', label: 'Scheduled', count: (buckets.scheduled || []).length },
+    { key: 'completed', label: 'Completed', count: (buckets.completed || []).length },
+    { key: 'cancelled', label: 'Cancelled', count: (buckets.cancelled || []).length },
+    { key: 'rescheduled', label: 'Rescheduled', count: (buckets.rescheduled || []).length },
   ];
+
+  const currentTab = tabs.some((t) => t.key === activeTab) ? activeTab : 'scheduled';
 
   const list = selectedDate
     ? buckets.all.filter((a) => a.date === selectedDate)
-    : buckets[activeTab] || [];
+    : buckets[currentTab] || [];
 
   const listTitle = selectedDate
     ? `Appointments on ${formatDisplayDate(selectedDate)}`
-    : `${tabs.find((t) => t.key === activeTab)?.label || 'Scheduled'} Appointments`;
+    : `${tabs.find((t) => t.key === currentTab)?.label || 'Scheduled'} Appointments`;
 
   const agendaHtml =
     list.length > 0
@@ -137,7 +139,7 @@ export function renderAppointmentsView({
             ? `<div class="segmented-bar" style="margin-bottom: 16px;">
                 ${tabs
                   .map(
-                    (t) => `<button type="button" class="segmented-btn ${activeTab === t.key ? 'active' : ''}" data-appointment-tab="${t.key}">${escapeHTML(t.label)} (${t.count})</button>`
+                    (t) => `<button type="button" class="segmented-btn ${currentTab === t.key ? 'active' : ''}" data-appointment-tab="${t.key}">${escapeHTML(t.label)} (${t.count})</button>`
                   )
                   .join('')}
               </div>`
