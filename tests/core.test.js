@@ -26,7 +26,7 @@ import {
   buildWhatsAppUrl,
   interpolateMessageTemplate,
 } from '../js/whatsapp-manager.js';
-import { mapFeedbackToCustomerStatus } from '../js/feedback-manager.js';
+import { mapFeedbackToCustomerStatus, validateFeedbackInput } from '../js/feedback-manager.js';
 import {
   buildFollowupBuckets,
   categorizeFollowup,
@@ -37,6 +37,7 @@ import {
 } from '../js/appointment-manager.js';
 import { computeDashboardMetrics } from '../js/dashboard-manager.js';
 import { generateReportData, REPORT_TYPES } from '../js/report-manager.js';
+import { DEFAULT_CONFIG } from '../js/json-manager.js';
 
 test('Customer ID generation creates zero-padded sequential IDs', () => {
   assert.equal(generateNextCustomerId([]), 'CUS0001');
@@ -89,8 +90,8 @@ test('CSV serialization, parsing, formula protection, and import validation', ()
       whatsapp: '+919876543210',
       email: 'meera@example.com',
       address: 'Line 1\nLine 2',
-      customerType: 'Individual',
-      enquirySource: 'Website',
+      customerType: 'Business',
+      enquirySource: 'Branch',
       enquiryDate: '2026-12-16',
       status: 'New',
       assignedPerson: 'Priya',
@@ -106,11 +107,19 @@ test('CSV serialization, parsing, formula protection, and import validation', ()
   assert.equal(parsed.rows.length, 1);
   assert.equal(parsed.rows[0].name, 'Meera, "Lead"');
   assert.equal(parsed.rows[0].businessName, 'Meera Exports Pvt Ltd');
+  assert.equal(parsed.rows[0].enquirySource, 'Branch');
   assert.equal(parsed.rows[0].address, 'Line 1\nLine 2');
 
   const check = validateCustomerCsvImport(parsed);
   assert.equal(check.valid, true);
   assert.equal(check.records.length, 1);
+
+  const defaultCheck = validateCustomerCsvImport({
+    headers: ['name', 'mobile'],
+    rows: [{ name: 'Default Source', mobile: '+919800000099' }],
+  });
+  assert.equal(defaultCheck.records[0].customerType, 'Business');
+  assert.equal(defaultCheck.records[0].enquirySource, 'Branch');
 });
 
 test('WhatsApp template interpolation and Click-to-Chat URL encoding', () => {
@@ -130,10 +139,19 @@ test('WhatsApp template interpolation and Click-to-Chat URL encoding', () => {
   assert.ok(wa.url.startsWith('https://wa.me/919811122233?text='));
 });
 
-test('Feedback status mapping, follow-up buckets, and appointment calendar matrix', () => {
+test('Feedback status mapping, required remarks, follow-up buckets, and appointment calendar matrix', () => {
   assert.equal(mapFeedbackToCustomerStatus('Interested', 'New'), 'Interested');
+  assert.equal(mapFeedbackToCustomerStatus('Not Interested', 'New'), 'Not Interested');
+  assert.equal(mapFeedbackToCustomerStatus('Call Back', 'New'), 'Call Back');
+  assert.equal(mapFeedbackToCustomerStatus('No Answer', 'New'), 'No Answer');
+  assert.equal(mapFeedbackToCustomerStatus('Meeting Required', 'New'), 'Meeting Required');
   assert.equal(mapFeedbackToCustomerStatus('Converted', 'Interested'), 'Converted');
-  assert.equal(mapFeedbackToCustomerStatus('Rejected', 'Pending'), 'Rejected');
+  assert.equal(mapFeedbackToCustomerStatus('Rejected', 'Call Back'), 'Not Interested');
+
+  const missingRemarks = validateFeedbackInput({ outcome: 'Call Back', remarks: '   ' });
+  assert.equal(missingRemarks.valid, false);
+  assert.ok(missingRemarks.errors.remarks);
+  assert.equal(validateFeedbackInput({ outcome: 'Not Interested', remarks: 'Already using another provider' }).valid, true);
 
   assert.equal(categorizeFollowup({ dueDate: '2026-12-15', status: 'Pending' }, '2026-12-16'), 'overdue');
   assert.equal(categorizeFollowup({ dueDate: '2026-12-16', status: 'Pending' }, '2026-12-16'), 'today');
@@ -150,10 +168,22 @@ test('Feedback status mapping, follow-up buckets, and appointment calendar matri
 
 test('Dashboard metrics, filtering/pagination, and all 9 report types', () => {
   const customers = [
-    { id: 'CUS0001', name: 'Asha', mobile: '+919800000001', status: 'New', enquirySource: 'Website', customerType: 'Individual', enquiryDate: '2026-12-16', archived: false },
-    { id: 'CUS0002', name: 'Vikram', mobile: '+919800000002', status: 'Converted', enquirySource: 'Referral', customerType: 'Enterprise', enquiryDate: '2026-12-16', archived: false },
-    { id: 'CUS0003', name: 'Old', mobile: '+919800000003', status: 'Rejected', enquirySource: 'Website', customerType: 'Individual', enquiryDate: '2026-11-01', archived: true },
+    { id: 'CUS0001', name: 'Asha', mobile: '+919800000001', status: 'New', enquirySource: 'Branch', customerType: 'Business', enquiryDate: '2026-12-16', archived: false },
+    { id: 'CUS0002', name: 'Vikram', mobile: '+919800000002', status: 'Call Back', enquirySource: 'Own Source', customerType: 'Salary', enquiryDate: '2026-12-16', archived: false },
+    { id: 'CUS0003', name: 'Meera', mobile: '+919800000004', status: 'Not Interested', enquirySource: 'Branch', customerType: 'Business', enquiryDate: '2026-12-16', archived: false },
+    { id: 'CUS0004', name: 'Old', mobile: '+919800000003', status: 'Rejected', enquirySource: 'Branch', customerType: 'Business', enquiryDate: '2026-11-01', archived: true },
   ];
+  assert.deepEqual(DEFAULT_CONFIG.customerTypes, ['Business', 'Salary']);
+  assert.deepEqual(DEFAULT_CONFIG.enquirySources, ['Branch', 'Own Source']);
+  assert.deepEqual(DEFAULT_CONFIG.customerStatuses, [
+    'Interested',
+    'Not Interested',
+    'Call Back',
+    'No Answer',
+    'Meeting Required',
+    'Converted',
+  ]);
+
   const followups = [
     { id: 'F1', customerId: 'CUS0001', dueDate: '2026-12-15', dueTime: '10:00', action: 'Call', status: 'Pending' },
     { id: 'F2', customerId: 'CUS0002', dueDate: '2026-12-16', dueTime: '11:00', action: 'Demo', status: 'Pending' },
@@ -163,15 +193,19 @@ test('Dashboard metrics, filtering/pagination, and all 9 report types', () => {
   ];
 
   const metrics = computeDashboardMetrics({ customers, activities: [], appointments, followups, referenceDate: '2026-12-16' });
-  assert.equal(metrics.counts.totalCustomers, 2);
+  assert.equal(metrics.counts.totalCustomers, 3);
   assert.equal(metrics.counts.newCustomers, 1);
-  assert.equal(metrics.counts.convertedCustomers, 1);
+  assert.equal(metrics.counts.pendingCustomers, 1);
+  assert.equal(metrics.counts.rejectedCustomers, 1);
   assert.equal(metrics.counts.overdueFollowups, 1);
   assert.equal(metrics.counts.todayFollowups, 1);
   assert.equal(metrics.counts.todayAppointments, 1);
 
   const filtered = filterAndSortCustomers(customers, { search: 'asha', showArchived: false });
   assert.equal(filtered.length, 1);
+  const byOwnSource = filterAndSortCustomers(customers, { source: 'Own Source', showArchived: false });
+  assert.equal(byOwnSource.length, 1);
+  assert.equal(byOwnSource[0].id, 'CUS0002');
   const page = paginateItems(filtered, 1, 10);
   assert.equal(page.totalPages, 1);
 

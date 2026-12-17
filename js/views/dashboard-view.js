@@ -12,9 +12,9 @@ export function renderDashboardView(metrics) {
     { label: 'Total Customers', value: counts.totalCustomers, foot: `${counts.archivedCustomers} archived`, nav: 'customers', filter: 'all', tone: '' },
     { label: 'New Customers', value: counts.newCustomers, foot: 'Fresh enquiries', nav: 'customers', filter: 'New', tone: 'kpi-value-info' },
     { label: 'Interested', value: counts.interestedCustomers, foot: 'Warm pipeline', nav: 'customers', filter: 'Interested', tone: 'kpi-value-info' },
-    { label: 'Pending', value: counts.pendingCustomers, foot: 'Awaiting decision', nav: 'customers', filter: 'Pending', tone: 'kpi-value-warning' },
+    { label: 'Call Back', value: counts.pendingCustomers, foot: 'Follow-up call needed', nav: 'customers', filter: 'Call Back', tone: 'kpi-value-warning' },
     { label: 'Converted', value: counts.convertedCustomers, foot: 'Closed won', nav: 'customers', filter: 'Converted', tone: 'kpi-value-success' },
-    { label: 'Rejected', value: counts.rejectedCustomers, foot: 'Closed lost', nav: 'customers', filter: 'Rejected', tone: 'kpi-value-danger' },
+    { label: 'Not Interested', value: counts.rejectedCustomers, foot: 'Closed lost', nav: 'customers', filter: 'Not Interested', tone: 'kpi-value-danger' },
   ];
 
   const actionKpis = [

@@ -12,13 +12,13 @@ import {
   validateCustomerInput,
 } from './customer-manager.js';
 import { activityManager, ACTIVITY_TYPES } from './activity-manager.js';
-import { callingManager } from './calling-manager.js';
+import { buildCallAction, callingManager } from './calling-manager.js';
 import {
   buildWhatsAppUrl,
   interpolateMessageTemplate,
   whatsappManager,
 } from './whatsapp-manager.js';
-import { feedbackManager } from './feedback-manager.js';
+import { feedbackManager, validateFeedbackInput } from './feedback-manager.js';
 import { buildFollowupBuckets, followupManager } from './followup-manager.js';
 import { appointmentManager, buildAppointmentBuckets } from './appointment-manager.js';
 import { computeDashboardMetrics } from './dashboard-manager.js';
@@ -884,6 +884,20 @@ class CustomerTrackingApp {
     });
 
     this.modalRootEl.addEventListener('click', async (e) => {
+      const sourceBtn = e.target.closest('[data-source-option]');
+      if (sourceBtn) {
+        const val = sourceBtn.dataset.sourceOption;
+        const form = sourceBtn.closest('#customer-form');
+        const hiddenInput = form?.querySelector('input[name="enquirySource"]');
+        if (hiddenInput) hiddenInput.value = val;
+        form?.querySelectorAll('[data-source-option]').forEach((btn) => {
+          const isSelected = btn.dataset.sourceOption === val;
+          btn.classList.toggle('active', isSelected);
+          btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+        });
+        return;
+      }
+
       const telLink = e.target.closest('#launch-tel-link');
       if (telLink) {
         const form = document.getElementById('feedback-form');
@@ -970,20 +984,25 @@ class CustomerTrackingApp {
   openCallFlow(customerId) {
     const customer = this.state.customers.find((c) => c.id === customerId);
     if (!customer) return;
-    try {
-      const uri = callingManager.initiateDialer(
+    const defaultCode = this.state.config?.defaultCountryCode || '+91';
+    const check = buildCallAction(customer.mobile, defaultCode);
+    if (!check.valid) {
+      notificationManager.showToast(check.error, 'error');
+      return;
+    }
+
+    this.openModal(
+      renderCallFeedbackModal({
         customer,
-        this.state.config?.defaultCountryCode || '+91'
-      );
+        telUri: check.uri,
+        config: this.state.config,
+        channel: 'Call',
+      })
+    );
+
+    try {
+      const uri = callingManager.initiateDialer(customer, defaultCode);
       callingManager.logCallInitiated(customer, uri).then(() => this.loadAllData());
-      this.openModal(
-        renderCallFeedbackModal({
-          customer,
-          telUri: uri,
-          config: this.state.config,
-          channel: 'Call',
-        })
-      );
     } catch (err) {
       notificationManager.showToast(err.message, 'error');
     }
@@ -1078,6 +1097,20 @@ class CustomerTrackingApp {
   async handleFeedbackFormSubmit(form) {
     const fd = new FormData(form);
     const data = Object.fromEntries(fd.entries());
+    const errEl = form.querySelector('#err-fb-remarks');
+    if (errEl) errEl.textContent = '';
+
+    const validation = validateFeedbackInput({ outcome: data.outcome, remarks: data.remarks });
+    if (!validation.valid) {
+      if (validation.errors.remarks && errEl) {
+        errEl.textContent = validation.errors.remarks;
+        form.querySelector('#fb-remarks')?.focus();
+      } else {
+        notificationManager.showToast(validation.errors.outcome || 'Please complete required fields.', 'error');
+      }
+      return;
+    }
+
     try {
       await feedbackManager.submitFeedback({
         customerId: form.dataset.customerId,

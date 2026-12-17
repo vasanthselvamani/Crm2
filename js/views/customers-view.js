@@ -33,6 +33,7 @@ export function renderCustomersView({ paginated, filters, config }) {
             <span aria-hidden="true">·</span>
             <span>${escapeHTML(c.enquirySource)}</span>
           </div>
+          ${c.remarks ? `<div class="feed-desc" title="${escapeHTML(c.remarks)}">${escapeHTML(c.remarks)}</div>` : ''}
         </td>
         <td class="mono">${escapeHTML(c.mobile)}</td>
         <td><span class="status-label status-${getStatusCssToken(c.status)}">${escapeHTML(c.status)}</span></td>
@@ -47,6 +48,10 @@ export function renderCustomersView({ paginated, filters, config }) {
             <button type="button" class="btn btn-sm" data-whatsapp-customer="${escapeHTML(c.id)}" aria-label="WhatsApp ${escapeHTML(c.name)}">
               ${ICONS.whatsapp}
               <span>WhatsApp</span>
+            </button>
+            <button type="button" class="btn btn-sm" data-book-appointment="${escapeHTML(c.id)}" aria-label="Book appointment for ${escapeHTML(c.name)}">
+              ${ICONS.calendar}
+              <span>Appointment</span>
             </button>
             <button type="button" class="btn btn-sm" data-edit-customer="${escapeHTML(c.id)}" aria-label="Edit ${escapeHTML(c.name)}">
               ${ICONS.edit}
@@ -77,6 +82,7 @@ export function renderCustomersView({ paginated, filters, config }) {
               <button type="button" class="table-link-btn" data-open-profile="${escapeHTML(c.id)}">${escapeHTML(c.name)}</button>
             </h3>
             ${c.businessName ? `<div class="feed-desc">${escapeHTML(c.businessName)}</div>` : ''}
+            ${c.remarks ? `<div class="feed-desc">${escapeHTML(c.remarks)}</div>` : ''}
           </div>
           <span class="status-label status-${getStatusCssToken(c.status)}">${escapeHTML(c.status)}</span>
         </div>
@@ -94,6 +100,10 @@ export function renderCustomersView({ paginated, filters, config }) {
           <button type="button" class="btn btn-sm" data-whatsapp-customer="${escapeHTML(c.id)}">
             ${ICONS.whatsapp}
             <span>WhatsApp</span>
+          </button>
+          <button type="button" class="btn btn-sm" data-book-appointment="${escapeHTML(c.id)}">
+            ${ICONS.calendar}
+            <span>Appointment</span>
           </button>
           <button type="button" class="btn btn-sm" data-open-profile="${escapeHTML(c.id)}">Profile</button>
           <button type="button" class="btn btn-sm" data-edit-customer="${escapeHTML(c.id)}">Edit</button>

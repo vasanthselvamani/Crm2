@@ -13,6 +13,9 @@ export function renderCustomerFormModal({ customer = null, config, duplicateMatc
       .map((item) => `<option value="${escapeHTML(item)}" ${current === item ? 'selected' : ''}>${escapeHTML(item)}</option>`)
       .join('');
 
+  const sourceOptions = ['Branch', 'Own Source'];
+  const selectedSource = sourceOptions.includes(customer?.enquirySource) ? customer.enquirySource : 'Branch';
+
   return `
     <div class="modal-dialog">
       <div class="modal-header">
@@ -64,47 +67,32 @@ export function renderCustomerFormModal({ customer = null, config, duplicateMatc
             <div class="form-field">
               <label for="cust-type" class="form-label">Customer Type</label>
               <select id="cust-type" name="customerType" class="form-select">
-                ${selectOpts(config.customerTypes, customer?.customerType || 'Individual')}
+                ${selectOpts(config.customerTypes?.length ? config.customerTypes : ['Business', 'Salary'], ['Business', 'Salary'].includes(customer?.customerType) ? customer.customerType : 'Business')}
               </select>
             </div>
 
             <div class="form-field">
-              <label for="cust-source" class="form-label">Enquiry Source</label>
-              <select id="cust-source" name="enquirySource" class="form-select">
-                ${selectOpts(config.enquirySources, customer?.enquirySource || 'Website')}
-              </select>
-            </div>
-
-            <div class="form-field">
-              <label for="cust-enquiry-date" class="form-label">Enquiry Date</label>
-              <input id="cust-enquiry-date" name="enquiryDate" type="date" class="form-input mono" value="${val('enquiryDate', todayISO())}" />
-            </div>
-
-            <div class="form-field">
-              <label for="cust-status" class="form-label">Customer Status</label>
-              <select id="cust-status" name="status" class="form-select">
-                ${selectOpts(config.customerStatuses, customer?.status || 'New')}
-              </select>
-            </div>
-
-            <div class="form-field">
-              <label for="cust-assigned" class="form-label">Assigned Person</label>
-              <input id="cust-assigned" name="assignedPerson" type="text" class="form-input" value="${val('assignedPerson')}" placeholder="Optional contact owner" />
-            </div>
-
-            <div class="form-field">
-              <label for="cust-followup" class="form-label">Next Follow-up Date</label>
-              <input id="cust-followup" name="nextFollowupDate" type="date" class="form-input mono" value="${val('nextFollowupDate')}" />
-            </div>
-
-            <div class="form-field">
-              <label for="cust-address" class="form-label">Address</label>
-              <input id="cust-address" name="address" type="text" class="form-input" value="${val('address')}" />
+              <span id="cust-source-label" class="form-label">Enquiry Source</span>
+              <input type="hidden" id="cust-source-input" name="enquirySource" value="${escapeHTML(selectedSource)}" />
+              <div id="cust-source" class="source-toggle-group" role="radiogroup" aria-labelledby="cust-source-label">
+                ${sourceOptions
+                  .map(
+                    (src) => `
+                  <button
+                    type="button"
+                    class="source-toggle-btn ${selectedSource === src ? 'active' : ''}"
+                    role="radio"
+                    aria-checked="${selectedSource === src ? 'true' : 'false'}"
+                    data-source-option="${escapeHTML(src)}"
+                  >${escapeHTML(src)}</button>`
+                  )
+                  .join('')}
+              </div>
             </div>
 
             <div class="form-field full-width">
-              <label for="cust-remarks" class="form-label">Remarks</label>
-              <textarea id="cust-remarks" name="remarks" class="form-textarea">${val('remarks')}</textarea>
+              <label for="cust-remarks" class="form-label">Remarks <span class="section-subtitle">(Important)</span></label>
+              <textarea id="cust-remarks" name="remarks" class="form-textarea" placeholder="Key customer notes, interest level, or callback context...">${val('remarks')}</textarea>
             </div>
           </div>
         </div>
@@ -134,10 +122,10 @@ export function renderCallFeedbackModal({ customer, telUri, config, channel = 'C
             channel === 'Call'
               ? `<div class="duplicate-banner" style="background: var(--accent-soft); border-color: var(--accent); margin-bottom: 16px;">
                   <div>
-                    <strong>Device Dialer Ready</strong>
-                    <div class="feed-desc">Click Open Dialer to launch your phone app for <span class="mono">${escapeHTML(customer.mobile)}</span>, then return here to record the call outcome.</div>
+                    <strong>Call Dialer Launched</strong>
+                    <div class="feed-desc">Dialing <span class="mono">${escapeHTML(customer.mobile)}</span>. Record your call outcome and remarks below when finished.</div>
                   </div>
-                  <a href="${escapeHTML(telUri)}" class="btn btn-sm btn-primary" id="launch-tel-link" data-tel-uri="${escapeHTML(telUri)}">Open Dialer</a>
+                  <a href="${escapeHTML(telUri)}" class="btn btn-sm btn-primary" id="launch-tel-link" data-tel-uri="${escapeHTML(telUri)}">Redial</a>
                 </div>`
               : ''
           }
@@ -177,8 +165,9 @@ export function renderCallFeedbackModal({ customer, telUri, config, channel = 'C
             </div>
 
             <div class="form-field full-width">
-              <label for="fb-remarks" class="form-label">Detailed Remarks</label>
-              <textarea id="fb-remarks" name="remarks" class="form-textarea" placeholder="Summarize what the customer shared..."></textarea>
+              <label for="fb-remarks" class="form-label">Detailed Remarks <span class="required-star">*</span></label>
+              <textarea id="fb-remarks" name="remarks" class="form-textarea" placeholder="Required: summarize interest, rejection reason, or callback notes..." required></textarea>
+              <span class="form-error" id="err-fb-remarks"></span>
             </div>
           </div>
         </div>

@@ -9,19 +9,36 @@ import { generateUniqueId, nowTimeHHMM, todayISO } from './utility.js';
 export function mapFeedbackToCustomerStatus(outcome, currentStatus) {
   switch (outcome) {
     case 'Interested':
-    case 'Meeting Required':
       return 'Interested';
-    case 'Call Later':
+    case 'Meeting Required':
+      return 'Meeting Required';
     case 'No Answer':
-      return 'Pending';
+      return 'No Answer';
+    case 'Call Back':
+    case 'Call Later':
+      return 'Call Back';
     case 'Converted':
       return 'Converted';
     case 'Not Interested':
     case 'Rejected':
-      return 'Rejected';
+      return 'Not Interested';
     default:
-      return currentStatus || 'Pending';
+      return currentStatus || 'Call Back';
   }
+}
+
+export function validateFeedbackInput({ outcome, remarks }) {
+  const errors = {};
+  if (!String(outcome || '').trim()) {
+    errors.outcome = 'Please select a feedback outcome.';
+  }
+  if (!String(remarks || '').trim()) {
+    errors.remarks = 'Remarks are required when saving feedback.';
+  }
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+  };
 }
 
 export class FeedbackManager {
@@ -38,8 +55,12 @@ export class FeedbackManager {
   }) {
     const customer = await db.getById(STORES.CUSTOMERS, customerId);
     if (!customer) throw new Error('Customer not found.');
-    if (!outcome) throw new Error('Please select a feedback outcome.');
+    const validation = validateFeedbackInput({ outcome, remarks });
+    if (!validation.valid) {
+      throw new Error(validation.errors.outcome || validation.errors.remarks);
+    }
 
+    const cleanRemarks = String(remarks).trim();
     const timestamp = new Date(`${feedbackDate}T${feedbackTime || '09:00'}:00`).toISOString();
     const nextStatus = mapFeedbackToCustomerStatus(outcome, customer.status);
 
@@ -48,7 +69,7 @@ export class FeedbackManager {
       customerId,
       type: ACTIVITY_TYPES.FEEDBACK,
       title: `${channel} Feedback: ${outcome}`,
-      description: remarks || `Recorded ${channel.toLowerCase()} feedback.`,
+      description: cleanRemarks,
       outcome,
       timestamp,
       meta: {
@@ -64,7 +85,7 @@ export class FeedbackManager {
       ...customer,
       status: nextStatus,
       nextFollowupDate: nextFollowupDate || customer.nextFollowupDate,
-      remarks: remarks ? remarks : customer.remarks,
+      remarks: cleanRemarks,
       updatedAt: new Date().toISOString(),
     };
     await db.put(STORES.CUSTOMERS, updatedCustomer);
@@ -78,7 +99,7 @@ export class FeedbackManager {
         dueDate: nextFollowupDate,
         dueTime: nextFollowupTime || '10:00',
         action: nextAction || 'Follow-up Call',
-        notes: remarks || `Scheduled after ${outcome} feedback.`,
+        notes: cleanRemarks,
         status: 'Pending',
         lastFeedback: outcome,
         completedAt: '',

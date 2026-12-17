@@ -9,36 +9,28 @@
   "dateFormat": "YYYY-MM-DD",
   "theme": "light",
   "customerTypes": [
-    "Individual",
-    "Small Business",
-    "Enterprise",
-    "Partner",
-    "Referral"
+    "Business",
+    "Salary"
   ],
   "enquirySources": [
-    "Website",
-    "WhatsApp",
-    "Phone Call",
-    "Walk-in",
-    "Referral",
-    "Social Media",
-    "Exhibition"
+    "Branch",
+    "Own Source"
   ],
   "customerStatuses": [
-    "New",
     "Interested",
-    "Pending",
-    "Converted",
-    "Rejected"
+    "Not Interested",
+    "Call Back",
+    "No Answer",
+    "Meeting Required",
+    "Converted"
   ],
   "feedbackOutcomes": [
     "Interested",
     "Not Interested",
+    "Call Back",
     "No Answer",
-    "Call Later",
     "Meeting Required",
-    "Converted",
-    "Rejected"
+    "Converted"
   ],
   "appointmentStatuses": [
     "Scheduled",

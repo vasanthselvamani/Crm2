@@ -15,10 +15,10 @@ export const DEFAULT_CONFIG = {
   pageSize: 10,
   dateFormat: 'YYYY-MM-DD',
   theme: 'light',
-  customerTypes: ['Individual', 'Small Business', 'Enterprise', 'Partner', 'Referral'],
-  enquirySources: ['Website', 'WhatsApp', 'Phone Call', 'Walk-in', 'Referral', 'Social Media', 'Exhibition'],
-  customerStatuses: ['New', 'Interested', 'Pending', 'Converted', 'Rejected'],
-  feedbackOutcomes: ['Interested', 'Not Interested', 'No Answer', 'Call Later', 'Meeting Required', 'Converted', 'Rejected'],
+  customerTypes: ['Business', 'Salary'],
+  enquirySources: ['Branch', 'Own Source'],
+  customerStatuses: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Meeting Required', 'Converted'],
+  feedbackOutcomes: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Meeting Required', 'Converted'],
   appointmentStatuses: ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled'],
   followupStatuses: ['Pending', 'Completed', 'Cancelled'],
 };
@@ -38,6 +38,10 @@ export class JsonManager {
       ...DEFAULT_CONFIG,
       ...remoteConfig,
       ...(stored && stored.value ? stored.value : {}),
+      customerTypes: ['Business', 'Salary'],
+      enquirySources: ['Branch', 'Own Source'],
+      customerStatuses: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Meeting Required', 'Converted'],
+      feedbackOutcomes: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Meeting Required', 'Converted'],
     };
     return merged;
   }
