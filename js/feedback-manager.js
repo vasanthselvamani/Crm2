@@ -10,8 +10,9 @@ export function mapFeedbackToCustomerStatus(outcome, currentStatus) {
   switch (outcome) {
     case 'Interested':
       return 'Interested';
+    case 'Visit Cus':
     case 'Meeting Required':
-      return 'Meeting Required';
+      return 'Visit Cus';
     case 'No Answer':
       return 'No Answer';
     case 'Call Back':
@@ -27,13 +28,10 @@ export function mapFeedbackToCustomerStatus(outcome, currentStatus) {
   }
 }
 
-export function validateFeedbackInput({ outcome, remarks }) {
+export function validateFeedbackInput({ outcome }) {
   const errors = {};
   if (!String(outcome || '').trim()) {
     errors.outcome = 'Please select a feedback outcome.';
-  }
-  if (!String(remarks || '').trim()) {
-    errors.remarks = 'Remarks are required when saving feedback.';
   }
   return {
     valid: Object.keys(errors).length === 0,
@@ -60,7 +58,7 @@ export class FeedbackManager {
       throw new Error(validation.errors.outcome || validation.errors.remarks);
     }
 
-    const cleanRemarks = String(remarks).trim();
+    const cleanRemarks = String(remarks || '').trim();
     const timestamp = new Date(`${feedbackDate}T${feedbackTime || '09:00'}:00`).toISOString();
     const nextStatus = mapFeedbackToCustomerStatus(outcome, customer.status);
 
@@ -85,7 +83,7 @@ export class FeedbackManager {
       ...customer,
       status: nextStatus,
       nextFollowupDate: nextFollowupDate || customer.nextFollowupDate,
-      remarks: cleanRemarks,
+      remarks: cleanRemarks || customer.remarks || '',
       updatedAt: new Date().toISOString(),
     };
     await db.put(STORES.CUSTOMERS, updatedCustomer);

@@ -17,8 +17,8 @@ export const DEFAULT_CONFIG = {
   theme: 'light',
   customerTypes: ['Business', 'Salary'],
   enquirySources: ['Branch', 'Own Source'],
-  customerStatuses: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Meeting Required', 'Converted'],
-  feedbackOutcomes: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Meeting Required', 'Converted'],
+  customerStatuses: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Visit Cus', 'Converted'],
+  feedbackOutcomes: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Visit Cus', 'Converted'],
   appointmentStatuses: ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled'],
   followupStatuses: ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled'],
 };
@@ -40,8 +40,8 @@ export class JsonManager {
       ...(stored && stored.value ? stored.value : {}),
       customerTypes: ['Business', 'Salary'],
       enquirySources: ['Branch', 'Own Source'],
-      customerStatuses: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Meeting Required', 'Converted'],
-      feedbackOutcomes: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Meeting Required', 'Converted'],
+      customerStatuses: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Visit Cus', 'Converted'],
+      feedbackOutcomes: ['Interested', 'Not Interested', 'Call Back', 'No Answer', 'Visit Cus', 'Converted'],
       followupStatuses: ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled'],
     };
     return merged;

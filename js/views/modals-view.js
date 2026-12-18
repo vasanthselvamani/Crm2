@@ -2,7 +2,7 @@
  * Reusable Modal Dialog Renderers: Customer CRUD, Calling + Feedback, WhatsApp Composer,
  * Appointment Form, Template Form, Follow-up Scheduler, Archive Confirm, and iOS Guide.
  */
-import { escapeHTML, nowTimeHHMM, todayISO } from '../utility.js';
+import { escapeHTML, todayISO } from '../utility.js';
 
 export function renderCustomerFormModal({ customer = null, config, duplicateMatch = null }) {
   const isEdit = Boolean(customer);
@@ -85,6 +85,17 @@ export function renderCustomerFormModal({ customer = null, config, duplicateMatc
             </div>
 
             <div class="form-field full-width">
+              <label for="cust-email" class="form-label">Email</label>
+              <input id="cust-email" name="email" type="email" class="form-input" value="${val('email')}" placeholder="customer@example.com" />
+              <span class="form-error" id="err-email"></span>
+            </div>
+
+            <div class="form-field full-width">
+              <label for="cust-address" class="form-label">Address</label>
+              <textarea id="cust-address" name="address" class="form-textarea" rows="2" placeholder="Street address, city, area...">${val('address')}</textarea>
+            </div>
+
+            <div class="form-field full-width">
               <label for="cust-remarks" class="form-label">Remarks <span class="section-subtitle">(Important)</span></label>
               <textarea id="cust-remarks" name="remarks" class="form-textarea" placeholder="Key customer notes, interest level, or callback context...">${val('remarks')}</textarea>
             </div>
@@ -138,29 +149,9 @@ export function renderCallFeedbackModal({ customer, telUri, config, channel = 'C
               <input id="fb-next-action" name="nextAction" type="text" class="form-input" placeholder="e.g., Send proposal, Callback" />
             </div>
 
-            <div class="form-field">
-              <label for="fb-date" class="form-label">Feedback Date</label>
-              <input id="fb-date" name="feedbackDate" type="date" class="form-input mono" value="${todayISO()}" required />
-            </div>
-
-            <div class="form-field">
-              <label for="fb-time" class="form-label">Feedback Time</label>
-              <input id="fb-time" name="feedbackTime" type="time" class="form-input mono" value="${nowTimeHHMM()}" required />
-            </div>
-
-            <div class="form-field">
-              <label for="fb-next-date" class="form-label">Next Follow-up Date</label>
-              <input id="fb-next-date" name="nextFollowupDate" type="date" class="form-input mono" />
-            </div>
-
-            <div class="form-field">
-              <label for="fb-next-time" class="form-label">Next Follow-up Time</label>
-              <input id="fb-next-time" name="nextFollowupTime" type="time" class="form-input mono" value="10:00" />
-            </div>
-
             <div class="form-field full-width">
-              <label for="fb-remarks" class="form-label">Detailed Remarks <span class="required-star">*</span></label>
-              <textarea id="fb-remarks" name="remarks" class="form-textarea" placeholder="Required: summarize interest, rejection reason, or callback notes..." required></textarea>
+              <label for="fb-remarks" class="form-label">Detailed Remarks</label>
+              <textarea id="fb-remarks" name="remarks" class="form-textarea" placeholder="Optional: summarize interest, rejection reason, or callback notes..."></textarea>
               <span class="form-error" id="err-fb-remarks"></span>
             </div>
           </div>

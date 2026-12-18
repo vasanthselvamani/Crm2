@@ -70,11 +70,12 @@ class CustomerTrackingApp {
         status: 'all',
         source: 'all',
         customerType: 'all',
+        dialStatus: 'all',
         showArchived: false,
         page: 1,
       },
       profileTimelineFilter: 'all',
-      followupTab: 'scheduled',
+      followupTab: 'interested',
       appointmentTab: 'scheduled',
       calendarYear: now.getFullYear(),
       calendarMonth: now.getMonth(),
@@ -298,7 +299,10 @@ class CustomerTrackingApp {
     }
 
     if (route === 'customers') {
-      const filtered = filterAndSortCustomers(this.state.customers, this.state.customerFilters);
+      const filtered = filterAndSortCustomers(this.state.customers, {
+        ...this.state.customerFilters,
+        activities: this.state.activities,
+      });
       const paginated = paginateItems(
         filtered,
         this.state.customerFilters.page,
@@ -442,9 +446,9 @@ class CustomerTrackingApp {
           this.state.customerFilters.showArchived = false;
           this.state.customerFilters.page = 1;
         } else if (nav === 'followups') {
-          this.state.followupTab = ['scheduled', 'completed', 'cancelled', 'rescheduled'].includes(filter)
+          this.state.followupTab = ['interested', 'not_interested', 'call_back', 'no_answer', 'visit_cus', 'converted'].includes(filter)
             ? filter
-            : 'scheduled';
+            : 'interested';
         } else if (nav === 'appointments') {
           this.state.appointmentTab = ['scheduled', 'completed', 'cancelled', 'rescheduled'].includes(filter)
             ? filter
@@ -646,6 +650,7 @@ class CustomerTrackingApp {
           status: 'all',
           source: 'all',
           customerType: 'all',
+          dialStatus: 'all',
           page: 1,
         };
         this.renderCurrentView();
@@ -810,6 +815,10 @@ class CustomerTrackingApp {
         this.renderCurrentView();
       } else if (e.target.id === 'customer-type-filter') {
         this.state.customerFilters.customerType = e.target.value;
+        this.state.customerFilters.page = 1;
+        this.renderCurrentView();
+      } else if (e.target.id === 'customer-dial-filter') {
+        this.state.customerFilters.dialStatus = e.target.value;
         this.state.customerFilters.page = 1;
         this.renderCurrentView();
       }
@@ -1015,7 +1024,10 @@ class CustomerTrackingApp {
 
     try {
       const uri = callingManager.initiateDialer(customer, defaultCode);
-      callingManager.logCallInitiated(customer, uri).then(() => this.loadAllData());
+      callingManager.logCallInitiated(customer, uri).then(async () => {
+        await this.loadAllData();
+        this.renderCurrentView();
+      });
     } catch (err) {
       notificationManager.showToast(err.message, 'error');
     }

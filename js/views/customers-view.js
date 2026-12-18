@@ -147,10 +147,10 @@ export function renderCustomersView({ paginated, filters, config }) {
       : `<div class="empty-state">
           <div class="empty-state-icon">${ICONS.search}</div>
           <h3>${filters.showArchived ? 'No archived customers' : 'No matching customers found'}</h3>
-          <p>${filters.search || filters.status !== 'all' || filters.source !== 'all' ? 'Try adjusting your search query or clearing active filters.' : 'Add your first customer record or import a CSV spreadsheet to populate this directory.'}</p>
+          <p>${filters.search || filters.status !== 'all' || filters.source !== 'all' || filters.customerType !== 'all' || (filters.dialStatus && filters.dialStatus !== 'all') ? 'Try adjusting your search query or clearing active filters.' : 'Add your first customer record or import a CSV spreadsheet to populate this directory.'}</p>
           <div class="empty-state-actions">
             ${
-              filters.search || filters.status !== 'all' || filters.source !== 'all'
+              filters.search || filters.status !== 'all' || filters.source !== 'all' || filters.customerType !== 'all' || (filters.dialStatus && filters.dialStatus !== 'all')
                 ? `<button type="button" class="btn" id="clear-customer-filters-btn">Clear Filters</button>`
                 : `<button type="button" class="btn btn-primary" data-action="quick-add">Add Customer</button>
                    <button type="button" class="btn" data-action="import-csv">Import CSV</button>`
@@ -209,6 +209,13 @@ export function renderCustomersView({ paginated, filters, config }) {
           <select id="customer-type-filter" class="form-select filter-select">
             <option value="all">All Types</option>
             ${typeOptions}
+          </select>
+
+          <label for="customer-dial-filter" class="sr-only">Filter by dial status</label>
+          <select id="customer-dial-filter" class="form-select filter-select">
+            <option value="all" ${!filters.dialStatus || filters.dialStatus === 'all' ? 'selected' : ''}>All Dial / Non-Dial</option>
+            <option value="dialed" ${filters.dialStatus === 'dialed' ? 'selected' : ''}>Dial Customer</option>
+            <option value="non_dial" ${filters.dialStatus === 'non_dial' ? 'selected' : ''}>Non Dial Customer</option>
           </select>
         </div>
       </div>

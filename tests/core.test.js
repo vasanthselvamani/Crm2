@@ -145,13 +145,15 @@ test('Feedback status mapping, required remarks, follow-up buckets, and appointm
   assert.equal(mapFeedbackToCustomerStatus('Not Interested', 'New'), 'Not Interested');
   assert.equal(mapFeedbackToCustomerStatus('Call Back', 'New'), 'Call Back');
   assert.equal(mapFeedbackToCustomerStatus('No Answer', 'New'), 'No Answer');
-  assert.equal(mapFeedbackToCustomerStatus('Meeting Required', 'New'), 'Meeting Required');
+  assert.equal(mapFeedbackToCustomerStatus('Visit Cus', 'New'), 'Visit Cus');
+  assert.equal(mapFeedbackToCustomerStatus('Meeting Required', 'New'), 'Visit Cus');
   assert.equal(mapFeedbackToCustomerStatus('Converted', 'Interested'), 'Converted');
   assert.equal(mapFeedbackToCustomerStatus('Rejected', 'Call Back'), 'Not Interested');
 
-  const missingRemarks = validateFeedbackInput({ outcome: 'Call Back', remarks: '   ' });
-  assert.equal(missingRemarks.valid, false);
-  assert.ok(missingRemarks.errors.remarks);
+  const missingOutcome = validateFeedbackInput({ outcome: '', remarks: '' });
+  assert.equal(missingOutcome.valid, false);
+  assert.ok(missingOutcome.errors.outcome);
+  assert.equal(validateFeedbackInput({ outcome: 'Call Back', remarks: '   ' }).valid, true);
   assert.equal(validateFeedbackInput({ outcome: 'Not Interested', remarks: 'Already using another provider' }).valid, true);
 
   assert.equal(categorizeFollowup({ dueDate: '2026-12-15', status: 'Pending' }, '2026-12-16'), 'overdue');
@@ -181,7 +183,7 @@ test('Dashboard metrics, filtering/pagination, and all 9 report types', () => {
     'Not Interested',
     'Call Back',
     'No Answer',
-    'Meeting Required',
+    'Visit Cus',
     'Converted',
   ]);
 
@@ -207,6 +209,13 @@ test('Dashboard metrics, filtering/pagination, and all 9 report types', () => {
   const byOwnSource = filterAndSortCustomers(customers, { source: 'Own Source', showArchived: false });
   assert.equal(byOwnSource.length, 1);
   assert.equal(byOwnSource[0].id, 'CUS0002');
+  const dialActivities = [{ customerId: 'CUS0001', type: 'call' }];
+  const dialedOnly = filterAndSortCustomers(customers, { dialStatus: 'dialed', activities: dialActivities, showArchived: false });
+  assert.equal(dialedOnly.length, 1);
+  assert.equal(dialedOnly[0].id, 'CUS0001');
+  const nonDialOnly = filterAndSortCustomers(customers, { dialStatus: 'non_dial', activities: dialActivities, showArchived: false });
+  assert.equal(nonDialOnly.length, 2);
+  assert.equal(nonDialOnly.some((c) => c.id === 'CUS0001'), false);
   const page = paginateItems(filtered, 1, 10);
   assert.equal(page.totalPages, 1);
 
@@ -220,9 +229,9 @@ test('Dashboard metrics, filtering/pagination, and all 9 report types', () => {
   const buckets = buildFollowupBuckets(
     [
       ...followups,
-      { id: 'F3', customerId: 'CUS0001', dueDate: '2026-12-17', dueTime: '09:00', action: 'Meet', status: 'Completed' },
+      { id: 'F3', customerId: 'CUS0001', dueDate: '2026-12-17', dueTime: '09:00', action: 'Meet', status: 'Completed', lastFeedback: 'Interested' },
       { id: 'F4', customerId: 'CUS0002', dueDate: '2026-12-18', dueTime: '12:00', action: 'Call', status: 'Cancelled' },
-      { id: 'F5', customerId: 'CUS0002', dueDate: '2026-12-19', dueTime: '15:00', action: 'Call', status: 'Rescheduled' },
+      { id: 'F5', customerId: 'CUS0003', dueDate: '2026-12-19', dueTime: '15:00', action: 'Call', status: 'Rescheduled' },
     ],
     customers,
     [],
@@ -233,6 +242,9 @@ test('Dashboard metrics, filtering/pagination, and all 9 report types', () => {
   assert.equal(buckets.completed.length, 1);
   assert.equal(buckets.cancelled.length, 1);
   assert.equal(buckets.rescheduled.length, 1);
+  assert.equal(buckets.interested.length, 1);
+  assert.equal(buckets.call_back.length, 2);
+  assert.equal(buckets.not_interested.length, 1);
 
   const aptBuckets = buildAppointmentBuckets(
     [

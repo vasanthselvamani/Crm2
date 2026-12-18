@@ -70,6 +70,8 @@ export function filterAndSortCustomers(customers = [], options = {}) {
     status = 'all',
     source = 'all',
     customerType = 'all',
+    dialStatus = 'all',
+    activities = [],
     showArchived = false,
     sortBy = 'createdAt',
     sortDir = 'desc',
@@ -77,12 +79,27 @@ export function filterAndSortCustomers(customers = [], options = {}) {
 
   const q = String(search || '').trim().toLowerCase();
 
+  let dialedCustomerIds = null;
+  if (dialStatus === 'dialed' || dialStatus === 'non_dial') {
+    dialedCustomerIds = new Set();
+    for (const act of activities) {
+      if (act && (act.type === 'call' || (act.type === 'feedback' && act.meta?.channel === 'Call'))) {
+        dialedCustomerIds.add(act.customerId);
+      }
+    }
+  }
+
   const filtered = customers.filter((c) => {
     const isArchived = Boolean(c.archived);
     if (showArchived ? !isArchived : isArchived) return false;
     if (status !== 'all' && c.status !== status) return false;
     if (source !== 'all' && c.enquirySource !== source) return false;
     if (customerType !== 'all' && c.customerType !== customerType) return false;
+    if (dialedCustomerIds) {
+      const isDialed = Boolean(c.dialed) || dialedCustomerIds.has(c.id);
+      if (dialStatus === 'dialed' && !isDialed) return false;
+      if (dialStatus === 'non_dial' && isDialed) return false;
+    }
 
     if (q) {
       const haystack = [

@@ -21,7 +21,7 @@
     "Not Interested",
     "Call Back",
     "No Answer",
-    "Meeting Required",
+    "Visit Cus",
     "Converted"
   ],
   "feedbackOutcomes": [
@@ -29,7 +29,7 @@
     "Not Interested",
     "Call Back",
     "No Answer",
-    "Meeting Required",
+    "Visit Cus",
     "Converted"
   ],
   "appointmentStatuses": [

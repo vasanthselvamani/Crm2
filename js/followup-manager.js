@@ -16,6 +16,23 @@ export function categorizeFollowup(followup, referenceDate = todayISO()) {
   return 'upcoming';
 }
 
+function normalizeFollowupCategory(value) {
+  const v = String(value || '').trim();
+  if (v === 'Meeting Required') return 'Visit Cus';
+  if (v === 'Call Later') return 'Call Back';
+  if (v === 'Rejected') return 'Not Interested';
+  return v;
+}
+
+const FOLLOWUP_CATEGORY_NAMES = new Set([
+  'Interested',
+  'Not Interested',
+  'Call Back',
+  'No Answer',
+  'Visit Cus',
+  'Converted',
+]);
+
 export function buildFollowupBuckets(followups = [], customers = [], activities = [], referenceDate = todayISO()) {
   const customerMap = new Map(customers.map((c) => [c.id, c]));
   const latestActivityByCustomer = new Map();
@@ -32,9 +49,17 @@ export function buildFollowupBuckets(followups = [], customers = [], activities 
       if (customer && customer.archived) return null;
       const lastAct = latestActivityByCustomer.get(f.customerId) || null;
       const bucket = categorizeFollowup(f, referenceDate);
+      const custCat = normalizeFollowupCategory(customer ? customer.status : '');
+      const fbCat = normalizeFollowupCategory(f.lastFeedback || (lastAct ? lastAct.outcome : ''));
+      const category = FOLLOWUP_CATEGORY_NAMES.has(custCat)
+        ? custCat
+        : FOLLOWUP_CATEGORY_NAMES.has(fbCat)
+        ? fbCat
+        : '';
       return {
         ...f,
         bucket,
+        category,
         customer,
         customerName: customer ? customer.name : f.customerId,
         mobile: customer ? customer.mobile : '',
@@ -61,6 +86,12 @@ export function buildFollowupBuckets(followups = [], customers = [], activities 
     cancelled: enriched.filter((f) => f.status === 'Cancelled'),
     rescheduled: enriched.filter((f) => f.status === 'Rescheduled'),
     pending: enriched.filter((f) => f.status === 'Pending' || f.status === 'Scheduled'),
+    interested: enriched.filter((f) => f.category === 'Interested'),
+    not_interested: enriched.filter((f) => f.category === 'Not Interested'),
+    call_back: enriched.filter((f) => f.category === 'Call Back'),
+    no_answer: enriched.filter((f) => f.category === 'No Answer'),
+    visit_cus: enriched.filter((f) => f.category === 'Visit Cus'),
+    converted: enriched.filter((f) => f.category === 'Converted'),
   };
 }
 

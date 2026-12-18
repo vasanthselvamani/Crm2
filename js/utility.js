@@ -146,7 +146,7 @@ export function getStatusCssToken(status) {
   const s = String(status || '').toLowerCase();
   if (s === 'converted' || s === 'completed') return 'success';
   if (s === 'interested' || s === 'scheduled') return 'info';
-  if (s === 'pending' || s === 'rescheduled' || s === 'call later' || s === 'call back' || s === 'meeting required') return 'warning';
+  if (s === 'pending' || s === 'rescheduled' || s === 'call later' || s === 'call back' || s === 'meeting required' || s === 'visit cus') return 'warning';
   if (s === 'rejected' || s === 'cancelled' || s === 'not interested' || s === 'overdue') return 'danger';
   return 'neutral';
 }
